@@ -1,0 +1,1326 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Cinematic Canvas</title>
+
+<style>
+/* BASE */
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+:root {
+  --page-bg: radial-gradient(circle at top left, rgba(63,181,255,0.18), transparent 30%),
+               radial-gradient(circle at bottom right, rgba(138,43,226,0.14), transparent 25%),
+               linear-gradient(180deg, #04071c 0%, #070d20 100%);
+  --bg: #050814;
+  --surface: rgba(255,255,255,0.08);
+  --surface-strong: rgba(255,255,255,0.15);
+  --text: #f8fbff;
+  --muted: #b8c1d6;
+  --accent: #3fb5ff;
+  --accent-strong: #1e90ff;
+  --shadow: 0 16px 40px rgba(0, 0, 0, 0.45);
+}
+
+body {
+  min-height: 100vh;
+  font-family: 'Inter', system-ui, sans-serif;
+  color: var(--text);
+  background: var(--page-bg);
+}
+
+body.light-theme {
+  --page-bg: radial-gradient(circle at top left, rgba(59,130,246,0.15), transparent 30%),
+               radial-gradient(circle at bottom right, rgba(168,85,247,0.12), transparent 25%),
+               linear-gradient(180deg, #f8fafc 0%, #e2e8f0 100%);
+  --bg: #f8fafc;
+  --surface: rgba(15,23,42,0.08);
+  --surface-strong: rgba(15,23,42,0.12);
+  --text: #0f172a;
+  --muted: #475569;
+  --accent: #2563eb;
+  --accent-strong: #1d4ed8;
+}
+
+img {
+  display: block;
+  max-width: 100%;
+}
+
+button,
+input,
+select {
+  font: inherit;
+}
+
+.page-header {
+  display: flex;
+  justify-content: space-between;
+  gap: 20px;
+  align-items: center;
+  padding: 24px 28px 12px;
+}
+
+.page-header h1 {
+  font-size: clamp(2rem, 4vw, 3.4rem);
+  letter-spacing: 0.02em;
+}
+
+.tagline {
+  margin-top: 10px;
+  color: var(--muted);
+  max-width: 720px;
+}
+
+.theme-toggle {
+  background: rgba(255,255,255,0.08);
+  border: 1px solid rgba(255,255,255,0.15);
+  color: var(--text);
+  padding: 12px 18px;
+  border-radius: 999px;
+  cursor: pointer;
+  transition: transform 0.2s ease, background 0.2s ease;
+}
+
+.theme-toggle:hover {
+  transform: translateY(-1px);
+  background: rgba(255,255,255,0.12);
+}
+
+.search-area {
+  width: min(1120px, calc(100% - 48px));
+  margin: 0 auto 24px;
+}
+
+.search-box {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px;
+  border-radius: 999px;
+  background: rgba(255,255,255,0.08);
+  border: 1px solid rgba(255,255,255,0.12);
+}
+
+.search-box input {
+  flex: 1;
+  min-width: 0;
+  padding: 14px 16px;
+  border: none;
+  background: transparent;
+  outline: none;
+  color: var(--text);
+}
+
+.search-box input::placeholder {
+  color: rgba(255,255,255,0.6);
+}
+
+.search-box button {
+  border: none;
+  border-radius: 999px;
+  padding: 14px 22px;
+  cursor: pointer;
+  background: linear-gradient(135deg, var(--accent), var(--accent-strong));
+  color: white;
+  font-weight: 600;
+}
+
+.filter-panel {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(160px, 1fr));
+  gap: 14px;
+  margin-top: 18px;
+}
+
+.captcha-section {
+  margin-top: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.filter-group {
+  display: flex;
+  flex-direction: column;
+}
+
+.filter-label {
+  margin-bottom: 8px;
+  font-size: 0.85rem;
+  color: rgba(255,255,255,0.7);
+}
+
+.filter-input {
+  border: 1px solid rgba(255,255,255,0.14);
+  border-radius: 16px;
+  padding: 12px 14px;
+  background: rgba(255,255,255,0.06);
+  color: var(--text);
+  outline: none;
+}
+
+.filter-input:focus {
+  border-color: rgba(63,181,255,0.65);
+}
+
+.filter-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 16px;
+}
+
+.tag {
+  border: 1px solid rgba(255,255,255,0.15);
+  background: rgba(255,255,255,0.05);
+  color: var(--text);
+  padding: 10px 16px;
+  border-radius: 999px;
+  cursor: pointer;
+  transition: background 0.2s ease, transform 0.2s ease;
+}
+
+.tag:hover,
+.tag.active {
+  background: rgba(63,181,255,0.18);
+  transform: translateY(-1px);
+  border-color: rgba(63,181,255,0.4);
+}
+
+.hero-card {
+  position: relative;
+  margin: 0 auto;
+  width: min(1120px, calc(100% - 48px));
+  border-radius: 28px;
+  min-height: 320px;
+  padding: 36px;
+  overflow: hidden;
+  background: linear-gradient(180deg, rgba(255,255,255,0.07), rgba(255,255,255,0.02));
+  border: 1px solid rgba(255,255,255,0.08);
+  backdrop-filter: blur(18px);
+  box-shadow: var(--shadow);
+}
+
+.hero-overlay {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(circle at top right, rgba(63,181,255,0.18), transparent 22%),
+              radial-gradient(circle at bottom left, rgba(138,43,226,0.14), transparent 20%);
+}
+
+.hero-content {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  justify-content: center;
+  gap: 16px;
+  z-index: 1;
+}
+
+.eyebrow {
+  text-transform: uppercase;
+  letter-spacing: 0.2em;
+  color: var(--accent);
+  font-size: 0.82rem;
+}
+
+.hero-card h2 {
+  font-size: clamp(2rem, 4vw, 3.2rem);
+  line-height: 1.03;
+}
+
+.hero-description {
+  max-width: 720px;
+  line-height: 1.7;
+  color: var(--muted);
+}
+
+.primary-btn {
+  width: fit-content;
+  padding: 14px 26px;
+  border: none;
+  border-radius: 999px;
+  background: linear-gradient(135deg, var(--accent), var(--accent-strong));
+  color: white;
+  font-weight: 700;
+  cursor: pointer;
+  box-shadow: 0 18px 30px rgba(31, 172, 255, 0.18);
+}
+
+.section-block {
+  width: min(1120px, calc(100% - 48px));
+  margin: 36px auto;
+}
+
+.section-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 12px;
+  margin-bottom: 18px;
+}
+
+.section-heading h2 {
+  font-size: 1.75rem;
+}
+
+.section-heading p {
+  color: var(--muted);
+}
+
+.movie-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 24px;
+}
+
+.movie-card {
+  min-width: 180px;
+  border-radius: 24px;
+  overflow: hidden;
+  background: rgba(255,255,255,0.06);
+  border: 1px solid rgba(255,255,255,0.08);
+  transition: transform 0.25s ease, border-color 0.25s ease;
+  cursor: pointer;
+}
+
+.movie-card:hover {
+  transform: translateY(-6px);
+  border-color: rgba(63,181,255,0.4);
+}
+
+.movie-card img {
+  width: 100%;
+  height: 250px;
+  object-fit: cover;
+}
+
+.movie-info {
+  padding: 14px 12px 18px;
+}
+
+.movie-info h3 {
+  font-size: 1rem;
+  margin-bottom: 8px;
+}
+
+.movie-info p {
+  font-size: 0.9rem;
+  color: var(--muted);
+  line-height: 1.5;
+}
+
+.movie-meta {
+  display: flex;
+  justify-content: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-top: 10px;
+  font-size: 0.9rem;
+  color: var(--accent);
+}
+
+.movie-meta span {
+  background: rgba(255,255,255,0.08);
+  padding: 6px 10px;
+  border-radius: 999px;
+}
+
+.movie-actions {
+  display: flex;
+  justify-content: center;
+  gap: 10px;
+  margin-top: 16px;
+  flex-wrap: wrap;
+}
+
+.movie-actions button {
+  border: 1px solid rgba(255,255,255,0.15);
+  background: rgba(255,255,255,0.04);
+  color: var(--text);
+  padding: 10px 14px;
+  border-radius: 12px;
+  cursor: pointer;
+  transition: transform 0.2s ease, background 0.2s ease, box-shadow 0.2s ease;
+}
+
+.movie-actions button:hover {
+  transform: translateY(-2px);
+  background: rgba(63,181,255,0.18);
+}
+
+.loading {
+  text-align: center;
+  color: var(--muted);
+  padding: 40px 0;
+}
+
+.status-message {
+  color: var(--muted);
+  margin-top: 14px;
+}
+
+.status-error {
+  color: #ffb3b3;
+}
+
+@media (max-width: 980px) {
+  .movie-grid {
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  }
+}
+
+@media (max-width: 720px) {
+  .page-header {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .section-heading {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .hero-card {
+    padding: 28px;
+  }
+
+  .search-box {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .search-box button,
+  .theme-toggle {
+    width: 100%;
+  }
+
+  .movie-card img {
+    height: 220px;
+  }
+}
+
+.modal {
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,0.74);
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  z-index: 50;
+}
+
+.hidden {
+  display: none;
+}
+
+.modal-card {
+  width: min(980px, 100%);
+  max-height: calc(100vh - 80px);
+  overflow: auto;
+  border-radius: 28px;
+  background: rgba(10, 16, 36, 0.96);
+  border: 1px solid rgba(255,255,255,0.09);
+  box-shadow: var(--shadow);
+  display: grid;
+  grid-template-columns: 1.1fr 1.4fr;
+  gap: 0;
+}
+
+.modal-close {
+  position: absolute;
+  right: 24px;
+  top: 24px;
+  border: none;
+  background: rgba(255,255,255,0.08);
+  color: white;
+  font-size: 1.5rem;
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  cursor: pointer;
+}
+
+.modal-close-alt {
+  display: none;
+  background: none;
+  border: none;
+  color: rgba(255,255,255,0.6);
+  font-size: 1.2rem;
+  cursor: pointer;
+  padding: 0;
+  margin-bottom: 12px;
+}
+
+.modal-close-alt:hover {
+  color: var(--text);
+}
+
+.modal-poster {
+  width: 100%;
+  object-fit: cover;
+  min-height: 100%;
+}
+
+.modal-content {
+  padding: 32px;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.modal-content h2 {
+  font-size: 2rem;
+}
+
+.modal-meta {
+  color: var(--accent);
+  font-weight: 600;
+}
+
+.meta-row {
+  display: flex;
+  gap: 16px;
+  margin-bottom: 12px;
+  font-size: 0.95rem;
+}
+
+.rating-row {
+  margin-top: 8px;
+}
+
+.rating-display {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 16px;
+  background: rgba(63,181,255,0.15);
+  border-radius: 12px;
+  width: fit-content;
+}
+
+.stars {
+  font-size: 1.4rem;
+  letter-spacing: 2px;
+  color: #ffc107;
+}
+
+.rating-number {
+  font-size: 1.2rem;
+  font-weight: 700;
+  color: var(--accent);
+}
+
+.modal-details {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.detailed-section {
+  background: rgba(255,255,255,0.05);
+  padding: 16px;
+  border-radius: 12px;
+}
+
+.section-label {
+  font-size: 0.95rem;
+  font-weight: 700;
+  color: var(--accent);
+  margin-bottom: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+.detailed-description {
+  line-height: 1.8;
+  color: var(--muted);
+  font-size: 0.95rem;
+}
+
+.detail-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+.detail-item {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.detail-label {
+  font-size: 0.8rem;
+  color: rgba(255,255,255,0.6);
+  font-weight: 600;
+  text-transform: uppercase;
+}
+
+.detail-value {
+  font-size: 0.9rem;
+  color: var(--text);
+}
+
+.modal-overview {
+  color: var(--muted);
+  line-height: 1.8;
+}
+
+.modal-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.modal-tags span {
+  padding: 8px 14px;
+  background: rgba(63,181,255,0.12);
+  color: var(--text);
+  border-radius: 999px;
+  font-size: 0.9rem;
+}
+
+.download-btn {
+  display: block;
+  margin-top: 12px;
+}
+
+.streaming-buttons {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(100px, 1fr));
+  gap: 10px;
+}
+
+.stream-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 12px 16px;
+  border: 1px solid rgba(255,255,255,0.15);
+  border-radius: 8px;
+  font-size: 0.9rem;
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+  transition: transform 0.2s ease, background 0.2s ease, box-shadow 0.2s ease;
+}
+
+.stream-btn:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.3);
+}
+
+.imdb-btn {
+  background: linear-gradient(135deg, #f5b800, #fcc000);
+  color: #000;
+}
+
+.imdb-btn:hover {
+  box-shadow: 0 6px 16px rgba(245, 184, 0, 0.3);
+}
+
+.netflix-btn {
+  background: linear-gradient(135deg, #e50914, #831010);
+  color: white;
+}
+
+.netflix-btn:hover {
+  box-shadow: 0 6px 16px rgba(229, 9, 20, 0.3);
+}
+
+.amazon-btn {
+  background: linear-gradient(135deg, #ff9900, #cc6600);
+  color: white;
+}
+
+.amazon-btn:hover {
+  box-shadow: 0 6px 16px rgba(255, 153, 0, 0.3);
+}
+
+.googleplay-btn {
+  background: linear-gradient(135deg, #3b82f6, #1d4ed8);
+  color: white;
+}
+
+.googleplay-btn:hover {
+  box-shadow: 0 6px 16px rgba(59, 130, 246, 0.3);
+}
+
+.justwatch-btn {
+  background: linear-gradient(135deg, #da291c, #8a0a0a);
+  color: white;
+}
+
+.justwatch-btn:hover {
+  box-shadow: 0 6px 16px rgba(218, 41, 28, 0.3);
+}
+
+.youtube-btn {
+  background: linear-gradient(135deg, #ff0000, #cc0000);
+  color: white;
+}
+
+.youtube-btn:hover {
+  box-shadow: 0 6px 16px rgba(255, 0, 0, 0.3);
+}
+
+#relatedMoviesSection {
+  margin-top: 24px;
+  padding-top: 20px;
+  border-top: 1px solid rgba(255,255,255,0.1);
+}
+
+#relatedMoviesSection h3 {
+  font-size: 1.2rem;
+  margin-bottom: 16px;
+  color: var(--accent);
+}
+
+.related-movies-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: 12px;
+}
+
+.related-movie-card {
+  border-radius: 12px;
+  overflow: hidden;
+  background: rgba(255,255,255,0.06);
+  border: 1px solid rgba(255,255,255,0.08);
+  cursor: pointer;
+  transition: transform 0.2s ease, border-color 0.2s ease;
+}
+
+.related-movie-card:hover {
+  transform: translateY(-4px);
+  border-color: rgba(63,181,255,0.4);
+}
+
+.related-movie-card img {
+  width: 100%;
+  height: 180px;
+  object-fit: cover;
+}
+
+.related-info {
+  padding: 8px;
+}
+
+.related-info h4 {
+  font-size: 0.85rem;
+  margin-bottom: 4px;
+  line-height: 1.3;
+}
+
+.related-info p {
+  font-size: 0.75rem;
+  color: var(--muted);
+}
+
+@media (max-width: 980px) {
+  .modal-card {
+    grid-template-columns: 1fr;
+  }
+
+  .modal-close {
+    display: none;
+  }
+
+  .modal-close-alt {
+    display: block;
+  }
+
+  .related-movies-grid {
+    grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+  }
+
+  .streaming-buttons {
+    grid-template-columns: repeat(3, 1fr);
+  }
+
+  .detail-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  .rating-display {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+}
+
+@media (max-width: 720px) {
+  .page-header {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .section-heading {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .hero-card {
+    padding: 28px;
+  }
+
+  .search-box {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .search-box button,
+  .theme-toggle {
+    width: 100%;
+  }
+
+  .movie-card img {
+    height: 220px;
+  }
+
+  .modal {
+    padding: 12px;
+  }
+
+  .modal-card {
+    max-height: 90vh;
+    border-radius: 16px;
+  }
+
+  .modal-content {
+    padding: 20px;
+  }
+
+  .related-movies-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  .streaming-buttons {
+    grid-template-columns: repeat(2, 1fr);
+    gap: 8px;
+  }
+
+  .stream-btn {
+    padding: 10px 12px;
+    font-size: 0.8rem;
+  }
+
+  .download-btn {
+    width: 100%;
+    justify-content: center;
+  }
+
+  .detail-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .meta-row {
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .detailed-section {
+    padding: 12px;
+  }
+
+  .rating-display {
+    padding: 10px 12px;
+  }
+
+  .stars {
+    font-size: 1.2rem;
+  }
+
+  .rating-number {
+    font-size: 1rem;
+  }
+}
+</style>
+</head>
+
+<body>
+
+<div class="page-header">
+  <div>
+    <h1>🎬 Cinematic Canvas</h1>
+    <p class="tagline">Discover top movies, live IMDb ratings, and download details instantly in a polished, responsive explorer.</p>
+  </div>
+  <button class="theme-toggle" type="button" onclick="toggleTheme()">Toggle theme</button>
+</div>
+
+<div class="hero-card">
+  <div class="hero-overlay"></div>
+  <div class="hero-content">
+    <span class="eyebrow">Movie Explorer</span>
+    <h2>Find movies fast with real IMDb ratings and smart download-ready details.</h2>
+    <p class="hero-description">Search by title, year, and rating. Open the IMDb page, then save a summary file in one click.</p>
+    <button class="primary-btn" type="button" onclick="searchMovies()">Explore Now</button>
+  </div>
+</div>
+
+<section class="search-area">
+  <div class="search-box">
+    <input id="searchInput" type="text" placeholder="Search movies, actors, genres...">
+    <button type="button" onclick="searchMovies()">Search</button>
+  </div>
+
+  <div class="filter-panel">
+    <div class="filter-group">
+      <label class="filter-label" for="yearInput">Year</label>
+      <input id="yearInput" type="number" min="1900" max="2030" placeholder="e.g. 2023" class="filter-input">
+    </div>
+    <div class="filter-group">
+      <label class="filter-label" for="ratingInput">Min Rating</label>
+      <input id="ratingInput" type="number" min="0" max="10" step="0.1" placeholder="7.5" class="filter-input">
+    </div>
+    <div class="filter-group">
+      <label class="filter-label" for="sortSelect">Sort</label>
+      <select id="sortSelect" class="filter-input">
+        <option value="default">Recommended</option>
+        <option value="year-desc">Newest</option>
+        <option value="year-asc">Oldest</option>
+        <option value="rating-desc">Best Rating</option>
+        <option value="rating-asc">Lowest Rating</option>
+      </select>
+    </div>
+  </div>
+
+  <div class="captcha-section">
+    <label class="filter-label" for="captchaInput">Security Check: What is 5 + 3?</label>
+    <input id="captchaInput" type="text" placeholder="Enter answer" class="filter-input" required>
+  </div>
+
+  <div class="filter-tags" id="quickSearchList"></div>
+  <div id="statusMessage" class="status-message"></div>
+</section>
+
+<section class="section-block">
+  <div class="section-heading">
+    <div>
+      <h2>Recommended Movies</h2>
+      <p>Open IMDb pages directly or download JSON movie details.</p>
+    </div>
+  </div>
+  <div id="movieGrid" class="movie-grid"></div>
+</section>
+
+<!-- Movie Detail Modal -->
+<div id="movieModal" class="modal hidden">
+  <div class="modal-card">
+    <div class="modal-poster">
+      <img id="modalPoster" src="" alt="">
+    </div>
+    <div class="modal-content">
+      <button class="modal-close" onclick="closeModal()">&times;</button>
+      <button class="modal-close-alt" onclick="closeModal()">Close</button>
+      
+      <h2 id="modalTitle"></h2>
+      <div class="modal-meta">
+        <div class="meta-row">
+          <span id="modalYear"></span>
+          <span id="modalType"></span>
+          <span id="modalGenre"></span>
+        </div>
+        <div class="rating-row">
+          <div class="rating-display">
+            <span class="stars">★★★★★</span>
+            <span class="rating-number" id="modalRating"></span>
+          </div>
+        </div>
+      </div>
+      
+      <div class="modal-details">
+        <div class="detailed-section">
+          <div class="section-label">Overview</div>
+          <p class="modal-overview" id="modalOverview">Loading description...</p>
+        </div>
+        
+        <div class="detailed-section">
+          <div class="section-label">Details</div>
+          <div class="detail-grid">
+            <div class="detail-item">
+              <div class="detail-label">Director</div>
+              <div class="detail-value" id="modalDirector">Unknown</div>
+            </div>
+            <div class="detail-item">
+              <div class="detail-label">Cast</div>
+              <div class="detail-value" id="modalCast">Unknown</div>
+            </div>
+            <div class="detail-item">
+              <div class="detail-label">Runtime</div>
+              <div class="detail-value" id="modalRuntime">Unknown</div>
+            </div>
+            <div class="detail-item">
+              <div class="detail-label">Language</div>
+              <div class="detail-value" id="modalLanguage">Unknown</div>
+            </div>
+          </div>
+        </div>
+        
+        <div class="detailed-section">
+          <div class="section-label">Tags</div>
+          <div class="modal-tags" id="modalTags"></div>
+        </div>
+      </div>
+      
+      <div class="streaming-buttons">
+        <button class="stream-btn imdb-btn" onclick="openIMDb()">IMDb</button>
+        <button class="stream-btn download-btn" onclick="downloadMovieDetails()">Download Details</button>
+      </div>
+      
+      <div id="relatedMoviesSection">
+        <h3>Similar Movies</h3>
+        <div class="related-movies-grid" id="relatedMoviesGrid"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+const BASE_URL = "https://imdb.iamidiotareyoutoo.com/search";
+const movieGrid = document.getElementById("movieGrid");
+const quickSearchList = document.getElementById("quickSearchList");
+const statusMessage = document.getElementById("statusMessage");
+const searchInput = document.getElementById("searchInput");
+const yearInput = document.getElementById("yearInput");
+const ratingInput = document.getElementById("ratingInput");
+const sortSelect = document.getElementById("sortSelect");
+
+const quickPicks = [
+  "Avengers",
+  "Inception",
+  "Black Panther",
+  "Spider-Man",
+  "Interstellar",
+  "The Dark Knight",
+  "Titanic"
+];
+
+function renderQuickSearchButtons() {
+  quickSearchList.innerHTML = quickPicks.map(tag => `
+    <button type="button" class="tag" onclick="useQuickPick('${tag}')">${tag}</button>
+  `).join("");
+}
+
+function useQuickPick(value) {
+  searchInput.value = value;
+  searchMovies();
+}
+
+function getFilterValues() {
+  return {
+    year: yearInput.value ? parseInt(yearInput.value, 10) : null,
+    minRating: ratingInput.value ? parseFloat(ratingInput.value) : null,
+    sort: sortSelect.value
+  };
+}
+
+function setStatus(message, isError = false) {
+  statusMessage.textContent = message;
+  statusMessage.classList.toggle("status-error", isError);
+}
+
+function fetchMovies(query, filters = {}) {
+  movieGrid.innerHTML = "<p class='loading'>Loading...</p>";
+  setStatus(`Searching for “${query}” ...`);
+
+  fetch(`${BASE_URL}?q=${encodeURIComponent(query)}&v=1`)
+    .then(res => res.json())
+    .then(data => {
+      const movies = data && data.description ? data.description : [];
+      const filtered = applyFilters(movies, filters);
+      displayMovies(filtered, query);
+    })
+    .catch(() => {
+      movieGrid.innerHTML = "<p class='loading'>Error loading movies</p>";
+      setStatus("Unable to load movies. Try another keyword.", true);
+    });
+}
+
+function applyFilters(movies, { year, minRating, sort }) {
+  const filtered = movies.filter(movie => {
+    const movieYear = movie["#YEAR"] ? parseInt(movie["#YEAR"], 10) : null;
+    const movieRating = movie["#IMDB_RATING"] ? parseFloat(movie["#IMDB_RATING"])
+      : movie.rating ? parseFloat(movie.rating) : null;
+
+    if (year && movieYear !== year) return false;
+    if (minRating && movieRating !== null && movieRating < minRating) return false;
+    return true;
+  });
+
+  if (sort === "year-desc") {
+    filtered.sort((a, b) => (parseInt(b["#YEAR"], 10) || 0) - (parseInt(a["#YEAR"], 10) || 0));
+  } else if (sort === "year-asc") {
+    filtered.sort((a, b) => (parseInt(a["#YEAR"], 10) || 0) - (parseInt(b["#YEAR"], 10) || 0));
+  } else if (sort === "rating-desc") {
+    filtered.sort((a, b) => (parseFloat(b["#IMDB_RATING"] || b.rating) || 0) - (parseFloat(a["#IMDB_RATING"] || a.rating) || 0));
+  } else if (sort === "rating-asc") {
+    filtered.sort((a, b) => (parseFloat(a["#IMDB_RATING"] || a.rating) || 0) - (parseFloat(b["#IMDB_RATING"] || b.rating) || 0));
+  }
+
+  return filtered;
+}
+
+function searchMovies() {
+  const captchaAnswer = document.getElementById("captchaInput").value.trim();
+  if (captchaAnswer !== "8") {
+    setStatus("Incorrect captcha answer. Please try again.", true);
+    return;
+  }
+
+  const query = searchInput.value.trim();
+  if (!query) {
+    setStatus("Please enter a movie keyword or title.", true);
+    return;
+  }
+
+  const filters = getFilterValues();
+  fetchMovies(query, filters);
+}
+
+searchInput.addEventListener("keydown", e => {
+  if (e.key === "Enter") searchMovies();
+});
+
+function toggleTheme() {
+  document.body.classList.toggle('light-theme');
+}
+
+function displayMovies(movies, query) {
+  movieGrid.innerHTML = "";
+
+  if (!movies || movies.length === 0) {
+    movieGrid.innerHTML = "<p class='loading'>No movies found</p>";
+    setStatus(`No movies found for “${query}”. Try a broader search.`, true);
+    return;
+  }
+
+  setStatus(`Showing ${movies.length} result${movies.length === 1 ? "" : "s"} for “${query}”.`);
+
+  window.currentMovies = movies;
+
+  movies.forEach((movie, index) => {
+    const poster = movie["#IMG_POSTER"] || movie.poster || "https://via.placeholder.com/300x400";
+    const title = movie["#TITLE"] || movie.title || "Untitled";
+    const year = movie["#YEAR"] || movie.year || "Unknown";
+    const rating = movie["#IMDB_RATING"] || movie.rating || "—";
+    const type = movie["#TYPE"] || movie.type || "Movie";
+    const genre = movie["#GENRE"] || movie.genre || "Genre not available";
+    const imdbUrl = `https://www.imdb.com/find?q=${encodeURIComponent(title)}`;
+
+    const card = document.createElement("div");
+    card.classList.add("movie-card");
+    card.onclick = () => openMovieModal(index);
+
+    card.innerHTML = `
+      <img src="${poster}" alt="${title}">
+      <div class="movie-info">
+        <h3>${title}</h3>
+        <p>${type} • ${year}</p>
+        <div class="movie-meta">
+          <span>IMDb ${rating}</span>
+          <span>${genre}</span>
+        </div>
+        <div class="movie-actions">
+          <button type="button" onclick="event.stopPropagation(); window.open('${imdbUrl}', '_blank')">Open IMDb</button>
+          <button type="button" onclick="event.stopPropagation(); downloadMovieDetails(${index})">Download</button>
+        </div>
+      </div>
+    `;
+
+    movieGrid.appendChild(card);
+  });
+}
+
+function openMovieModal(index) {
+  if (!window.currentMovies || !window.currentMovies[index]) return;
+  
+  window.currentMovieIndex = index; // Store current movie index for download
+  const movie = window.currentMovies[index];
+  const modal = document.getElementById("movieModal");
+  const poster = movie["#IMG_POSTER"] || movie.poster || "https://via.placeholder.com/300x400";
+  const title = movie["#TITLE"] || movie.title || "Untitled";
+  const year = movie["#YEAR"] || movie.year || "Unknown";
+  const rating = movie["#IMDB_RATING"] || movie.rating || "—";
+  const type = movie["#TYPE"] || movie.type || "Movie";
+  const genre = movie["#GENRE"] || movie.genre || "Genre not available";
+  
+  // Populate modal with basic info
+  document.getElementById("modalPoster").src = poster;
+  document.getElementById("modalTitle").textContent = title;
+  document.getElementById("modalYear").textContent = year;
+  document.getElementById("modalType").textContent = type;
+  document.getElementById("modalGenre").textContent = genre;
+  document.getElementById("modalRating").textContent = rating;
+  
+  // Set up IMDb link
+  window.currentIMDbUrl = `https://www.imdb.com/find?q=${encodeURIComponent(title)}`;
+  
+  // Show modal
+  modal.classList.remove("hidden");
+  document.body.style.overflow = "hidden";
+  
+  // Fetch additional details
+  fetchMovieDetails(title);
+  
+  // Load related movies
+  loadRelatedMovies(genre, title);
+}
+
+function closeModal() {
+  const modal = document.getElementById("movieModal");
+  modal.classList.add("hidden");
+  document.body.style.overflow = "";
+}
+
+function fetchMovieDetails(title) {
+  // Try to get more details from the API
+  fetch(`${BASE_URL}?q=${encodeURIComponent(title)}&v=1`)
+    .then(res => res.json())
+    .then(data => {
+      if (data && data.description && data.description[0]) {
+        const movie = data.description[0];
+        const overview = movie["#PLOT"] || movie.plot || "No description available.";
+        const director = movie["#DIRECTOR"] || movie.director || "Unknown";
+        const cast = movie["#ACTORS"] || movie.actors || "Unknown";
+        const runtime = movie["#RUNTIME"] || movie.runtime || "Unknown";
+        const language = movie["#LANGUAGE"] || movie.language || "Unknown";
+        
+        document.getElementById("modalOverview").textContent = overview;
+        document.getElementById("modalDirector").textContent = director;
+        document.getElementById("modalCast").textContent = cast;
+        document.getElementById("modalRuntime").textContent = runtime;
+        document.getElementById("modalLanguage").textContent = language;
+        
+        // Update tags
+        const tags = genre.split(", ").filter(tag => tag.trim());
+        document.getElementById("modalTags").innerHTML = tags.map(tag => 
+          `<span>${tag}</span>`
+        ).join("");
+      }
+    })
+    .catch(() => {
+      document.getElementById("modalOverview").textContent = "Description not available.";
+    });
+}
+
+function loadRelatedMovies(genre, currentTitle) {
+  const relatedGrid = document.getElementById("relatedMoviesGrid");
+  relatedGrid.innerHTML = "<p>Loading similar movies...</p>";
+  
+  // Search for movies in the same genre
+  const genreQuery = genre.split(", ")[0]; // Take first genre
+  fetch(`${BASE_URL}?q=${encodeURIComponent(genreQuery)}&v=1`)
+    .then(res => res.json())
+    .then(data => {
+      const movies = data && data.description ? data.description : [];
+      const related = movies.filter(movie => 
+        (movie["#TITLE"] || movie.title) !== currentTitle
+      ).slice(0, 6); // Limit to 6 related movies
+      
+      relatedGrid.innerHTML = "";
+      related.forEach(movie => {
+        const poster = movie["#IMG_POSTER"] || movie.poster || "https://via.placeholder.com/300x400";
+        const title = movie["#TITLE"] || movie.title || "Untitled";
+        const year = movie["#YEAR"] || movie.year || "Unknown";
+        
+        const card = document.createElement("div");
+        card.classList.add("related-movie-card");
+        card.onclick = () => {
+          // Find index in current movies or fetch new
+          const index = window.currentMovies.findIndex(m => 
+            (m["#TITLE"] || m.title) === title
+          );
+          if (index >= 0) {
+            openMovieModal(index);
+          } else {
+            // If not in current list, search for it
+            searchInput.value = title;
+            searchMovies();
+            closeModal();
+          }
+        };
+        
+        card.innerHTML = `
+          <img src="${poster}" alt="${title}">
+          <div class="related-info">
+            <h4>${title}</h4>
+            <p>${year}</p>
+          </div>
+        `;
+        
+        relatedGrid.appendChild(card);
+      });
+    })
+    .catch(() => {
+      relatedGrid.innerHTML = "<p>Unable to load related movies.</p>";
+    });
+}
+
+function openIMDb() {
+  if (window.currentIMDbUrl) {
+    window.open(window.currentIMDbUrl, '_blank');
+  }
+}
+
+function downloadMovieDetails() {
+  // This would download details of the currently viewed movie
+  // For now, we'll use the current movie index if available
+  if (window.currentMovieIndex !== undefined) {
+    downloadMovieDetails(window.currentMovieIndex);
+  }
+}
+
+// Close modal when clicking outside
+document.getElementById("movieModal").addEventListener("click", (e) => {
+  if (e.target.id === "movieModal") {
+    closeModal();
+  }
+});
+
+// Close modal on escape key
+document.addEventListener("keydown", (e) => {
+  if (e.key === "Escape" && !document.getElementById("movieModal").classList.contains("hidden")) {
+    closeModal();
+  }
+});
+
+function downloadMovieDetails(index) {
+  if (!window.currentMovies || !window.currentMovies[index]) return;
+  const movie = window.currentMovies[index];
+  const title = movie["#TITLE"] || movie.title || "movie";
+  const details = {
+    title,
+    year: movie["#YEAR"] || movie.year || "Unknown",
+    rating: movie["#IMDB_RATING"] || movie.rating || "Unknown",
+    genre: movie["#GENRE"] || movie.genre || "Unknown",
+    type: movie["#TYPE"] || movie.type || "Movie",
+    imdbSearch: `https://www.imdb.com/find?q=${encodeURIComponent(title)}`
+  };
+  const blob = new Blob([JSON.stringify(details, null, 2)], { type: "application/json" });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = `${title.replace(/[^a-z0-9]/gi, "_").toLowerCase()}_movie_details.json`;
+  document.body.appendChild(link);
+  link.click();
+  document.body.removeChild(link);
+  URL.revokeObjectURL(url);
+}
+
+document.addEventListener("DOMContentLoaded", () => {
+  renderQuickSearchButtons();
+  fetchMovies("avengers", getFilterValues());
+});
+</script>
+
+</body>
+</html>
